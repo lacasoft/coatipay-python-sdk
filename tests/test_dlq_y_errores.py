@@ -34,6 +34,26 @@ async def test_list_dead_letters_pide_get_con_el_limite():
     assert r["data"][0]["delivery_id"] == "whd_1"
 
 
+async def test_list_dead_letters_pasa_el_cursor_y_sin_nada_no_lleva_consulta():
+    for argumentos, params in [
+        ({"starting_after": "dlq_1"}, {"starting_after": "dlq_1"}),
+        ({"limit": 5, "ending_before": "dlq_2"}, {"limit": 5, "ending_before": "dlq_2"}),
+        ({}, None),
+    ]:
+        respuesta = httpx.Response(200, json={"data": [], "has_more": False})
+        with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=respuesta) as req:
+            await CoatiPay(api_key="sk_live_test").webhooks.list_dead_letters(**argumentos)
+        assert req.call_args.kwargs["params"] == params
+
+
+async def test_replay_dead_letter_codifica_el_id():
+    """El id va dentro de la ruta: `/`, `?` o `..` no cambian a qué ruta llega."""
+    respuesta = httpx.Response(202, json=ENTREGA)
+    with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=respuesta) as req:
+        await CoatiPay(api_key="sk_live_test").webhooks.replay_dead_letter("../x?y")
+    assert req.call_args.args[1] == "/v1/webhooks/dead_letters/..%2Fx%3Fy/replay"
+
+
 async def test_replay_dead_letter_pide_post():
     respuesta = httpx.Response(202, json={**ENTREGA, "replayed_at": 1_790_000_100})
     with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=respuesta) as req:

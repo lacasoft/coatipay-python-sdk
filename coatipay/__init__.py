@@ -41,4 +41,4 @@ __all__ = [
     "intent_ref",
     "is_payment_intent_id",
 ]
-__version__ = "0.2.1"
+__version__ = "0.2.2"
