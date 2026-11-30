@@ -149,6 +149,56 @@ class TestPaymentIntentsList:
             _, kwargs = mock_req.call_args
             assert "starting_after" not in kwargs["params"]
 
+    @pytest.mark.asyncio
+    async def test_list_manda_los_filtros_con_los_nombres_de_la_api(self):
+        mock_response = httpx.Response(200, json={"data": [], "has_more": False})
+        with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=mock_response) as mock_req:
+            client = CoatiPay(api_key="sk_live_test")
+            await client.payment_intents.list(
+                limit=20,
+                ending_before="pi_a",
+                offset=40,
+                status="settled",
+                created_gte=1_790_000_000,
+                created_lt=1_790_086_400,
+            )
+            _, kwargs = mock_req.call_args
+            assert kwargs["params"] == {
+                "limit": 20,
+                "ending_before": "pi_a",
+                "offset": 40,
+                "status": "settled",
+                "created_gte": 1_790_000_000,
+                "created_lt": 1_790_086_400,
+            }
+
+    @pytest.mark.asyncio
+    async def test_list_no_manda_lo_vacio(self):
+        mock_response = httpx.Response(200, json={"data": [], "has_more": False})
+        with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=mock_response) as mock_req:
+            await CoatiPay(api_key="sk_live_test").payment_intents.list(starting_after="")
+            _, kwargs = mock_req.call_args
+            assert kwargs["params"] == {"limit": 10}
+
+
+class TestPaymentIntentsSummary:
+    @pytest.mark.asyncio
+    async def test_summary_pide_el_periodo(self):
+        mock_response = httpx.Response(200, json={"totals": {"net": 985_000}})
+        with patch.object(httpx.AsyncClient, "request", new_callable=AsyncMock, return_value=mock_response) as mock_req:
+            r = await CoatiPay(api_key="sk_live_test").payment_intents.summary(
+                1_790_000_000, 1_790_086_400, timezone="America/Mexico_City"
+            )
+            args, kwargs = mock_req.call_args
+            assert args == ("GET", "/v1/payment_intents/summary")
+            assert kwargs["params"] == {
+                "from": 1_790_000_000,
+                "to": 1_790_086_400,
+                "interval": "day",
+                "timezone": "America/Mexico_City",
+            }
+            assert r["totals"]["net"] == 985_000
+
 
 # ── PaymentIntents.submit_authorization (ERC-3009) ─────────────────
 

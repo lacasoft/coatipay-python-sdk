@@ -42,7 +42,39 @@ async def main():
 asyncio.run(main())
 ```
 
-Other payment-intent methods: `retrieve(id)`, `list(limit=10)`, `cancel(id)`.
+Other payment-intent methods: `retrieve(id)`, `cancel(id)`.
+
+## Listing charges and totals
+
+```python
+page = await relay.payment_intents.list(limit=50, status="settled")
+next_page = await relay.payment_intents.list(
+    limit=50, status="settled", starting_after=page["data"][-1]["id"]
+)
+```
+
+`status`, `created_gte` (included) and `created_lt` (not included, Unix seconds)
+narrow the list, newest first. `has_more` says whether there are more in the
+direction you asked for: walk it with `starting_after` (older) or
+`ending_before` (newer). `offset` jumps to a page by its number, up to 100000;
+it does not combine with the cursors.
+
+```python
+summary = await relay.payment_intents.summary(
+    1793512800,  # from_, included
+    1796104800,  # to, not included
+    interval="day",
+    timezone="America/Mexico_City",
+)
+print(summary["totals"]["net"], summary["series"])
+```
+
+Amounts are USDC base units (6 decimals). `totals`, `series` and `activity` count
+what settled in the period; `outcomes`, what was created in it. The same cursors
+work in `webhooks.list_dead_letters`.
+
+Both need your secret key: with a publishable key (`pk_…`) they are
+`insufficient_permissions`.
 
 ## Gasless settlement with ERC-3009
 

@@ -38,6 +38,12 @@ def _ruta_del_cobro(intent_id: str) -> str:
         raise ValueError(f"Invalid payment intent id (expected pi_…): {str(intent_id)[:64]!r}")
     return f"/payment_intents/{quote(intent_id, safe='')}"
 
+
+def _consulta(**params: str | int | None) -> dict[str, str | int]:
+    # Lo que no se da (o va vacío) no se manda.
+    return {k: v for k, v in params.items() if v is not None and v != ""}
+
+
 # Default tolerance for the `t=` timestamp of a webhook signature: 5 minutes.
 DEFAULT_TOLERANCE_SECONDS = 300
 
@@ -143,11 +149,61 @@ class PaymentIntents:
         `intent_id` is not a payment intent id (`pi_…`)."""
         return await _request(self._client, "POST", f"{_ruta_del_cobro(intent_id)}/cancel")
 
-    async def list(self, limit: int = 10, starting_after: str | None = None) -> dict:
-        params = {"limit": limit}
-        if starting_after:
-            params["starting_after"] = starting_after
-        return await _request(self._client, "GET", "/payment_intents", params=params)
+    async def list(
+        self,
+        limit: int = 10,
+        starting_after: str | None = None,
+        *,
+        ending_before: str | None = None,
+        offset: int | None = None,
+        status: Literal["created", "settled", "expired", "cancelled"] | None = None,
+        created_gte: int | None = None,
+        created_lt: int | None = None,
+    ) -> dict:
+        """List payment intents, newest first. Secret key.
+
+        `has_more`: there are more in the direction you asked for. Walk it with
+        `starting_after` (older) or `ending_before` (newer). `offset` (up to
+        100000, not with the cursors) jumps to a page by its number; new charges
+        shift the rows, so fix `created_lt`. `created_gte` (included) and
+        `created_lt` (not included) are Unix seconds.
+        """
+        return await _request(
+            self._client,
+            "GET",
+            "/payment_intents",
+            params=_consulta(
+                limit=limit,
+                starting_after=starting_after,
+                ending_before=ending_before,
+                offset=offset,
+                status=status,
+                created_gte=created_gte,
+                created_lt=created_lt,
+            ),
+        )
+
+    async def summary(
+        self,
+        from_: int,
+        to: int,
+        *,
+        interval: Literal["hour", "day"] = "day",
+        timezone: str = "UTC",
+    ) -> dict:
+        """Totals of a period: amounts, what happened to the charges, a series
+        by hour (up to 31 days) or day (up to 366), and activity by weekday and
+        hour. USDC only, in base units (6 decimals). Secret key.
+
+        `from_` (included) and `to` (not included) are Unix seconds; `timezone`
+        is the IANA zone where days and hours are cut.
+        """
+        return await _request(
+            self._client,
+            "GET",
+            "/payment_intents/summary",
+            params={"from": from_, "to": to, "interval": interval, "timezone": timezone},
+        )
 
     # ── Gasless settlement (ERC-3009 / ADR-003) ─────────────────────────
 
@@ -369,14 +425,27 @@ class Webhooks:
             **cuerpo,
         )
 
-    async def list_dead_letters(self, limit: int | None = None) -> dict:
-        """Deliveries that exhausted their retries, newest first. Secret key."""
-        params = {"limit": limit} if limit is not None else None
-        return await _request(self._client, "GET", "/webhooks/dead_letters", params=params)
+    async def list_dead_letters(
+        self,
+        limit: int | None = None,
+        *,
+        starting_after: str | None = None,
+        ending_before: str | None = None,
+    ) -> dict:
+        """Deliveries that exhausted their retries, newest first. Next page with
+        `starting_after` (older), previous with `ending_before`. Secret key."""
+        params = _consulta(
+            limit=limit, starting_after=starting_after, ending_before=ending_before
+        )
+        return await _request(
+            self._client, "GET", "/webhooks/dead_letters", params=params or None
+        )
 
     async def replay_dead_letter(self, dead_letter_id: str) -> dict:
         """Send a dead letter again: the same event, with the same id, to the
         same endpoint, retries reset. Secret key."""
         return await _request(
-            self._client, "POST", f"/webhooks/dead_letters/{dead_letter_id}/replay"
+            self._client,
+            "POST",
+            f"/webhooks/dead_letters/{quote(dead_letter_id, safe='')}/replay",
         )

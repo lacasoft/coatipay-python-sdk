@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.2 — 2026-11-30
+
+### Added
+
+- `payment_intents.summary(from_, to, *, interval="day", timezone="UTC")`: totals,
+  outcomes, series by hour or day, and activity of a period.
+- `payment_intents.list` accepts `ending_before`, `offset`, `status`,
+  `created_gte` and `created_lt`.
+- `webhooks.list_dead_letters` accepts `starting_after` and `ending_before`.
+
+### Security
+
+- `webhooks.replay_dead_letter` URL-encodes the id before it goes into the
+  request path, like every other method since 0.2.1. Only matters if the id does
+  not come from the API.
+
+### Changed
+
+- **The API no longer lists charges with a publishable key (`pk_…`)**, nor
+  returns `client_secret` to one: `list` and `summary` need the secret key.
+  This is the API's behavior with any SDK version.
+- **An unknown cursor is now a 400 `invalid_request`**; the API used to return
+  an empty list. Also with any SDK version.
+
 ## 0.2.1 — 2026-11-19
 
 Security fix. **Upgrade if you pass a payment id that you did not get from the
