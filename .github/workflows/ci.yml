@@ -5,30 +5,87 @@ on:
     branches: [master]
   pull_request:
 
+# Las acciones van fijadas por commit: una etiqueta (v7) se puede mover a otro
+# código sin que cambie nada aquí. Dependabot propone las actualizaciones.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
-    name: Tests
-    runs-on: ubuntu-latest
+    name: Tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14'] # el piso de requires-python y la más reciente
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: '3.11' # coincide con el piso de requires-python
+          persist-credentials: false
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.10.12
+          python-version: ${{ matrix.python }}
+
+      # --locked: las versiones de uv.lock, y falla si pyproject.toml ya no
+      # coincide con él.
       - name: Install
-        run: pip install -e ".[dev]"
+        run: uv sync --locked --extra dev
 
       - name: Test
-        run: pytest -q
+        run: uv run --no-sync pytest -q
+
+  # Quien instala el SDK no usa nuestro lockfile: recibe las últimas versiones
+  # que admiten los rangos. Este job prueba justo eso.
+  latest:
+    name: Tests (latest dependencies)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.10.12
+          python-version: '3.14'
+
+      - name: Install
+        run: uv sync --upgrade --extra dev
+
+      - name: Test
+        run: uv run --no-sync pytest -q
+
+  checks:
+    name: Audit & shared vectors
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.10.12
+          python-version: '3.11'
+
+      - name: Audit dependencies
+        run: |
+          uv export --locked --no-emit-project --all-extras --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" > /dev/null
+          uvx pip-audit@2.10.1 --strict --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
 
       # Los vectores compartidos entre los SDK: tests/vectors tiene que ser la
       # copia de la ÚLTIMA versión publicada de @lacasoft/coatipay-protocol (los
-      # tests de arriba los pasan), y coatipay/_catalogo.py el que se genera de
+      # tests de arriba los pasan, salvo reembolso.json: este SDK aún no firma
+      # reembolsos), y coatipay/_catalogo.py el que se genera de
       # ella. Un vector nuevo hace fallar el CI hasta que se copie y se cumpla.
       - name: Shared vectors (latest published protocol)
         run: |
@@ -40,5 +97,24 @@ jobs:
               exit 1
             fi
           done
-          python scripts/generar_catalogo.py
+          uv run --locked python scripts/generar_catalogo.py
           git diff --exit-code coatipay/_catalogo.py
+
+  # La protección de master exige un check llamado «Tests»: este reúne a todos
+  # los demás. always() es necesario: si un job falla, este se omitiría, y GitHub
+  # da por bueno un check omitido.
+  all:
+    name: Tests
+    if: always()
+    needs: [test, latest, checks]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || exit 1
+          done

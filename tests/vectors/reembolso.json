@@ -1,0 +1,321 @@
+{
+  "formato": 2,
+  "descripcion": "Reembolsos (ADR-010). El comercio devuelve USDC al pagador firmando un ERC-3009 TransferWithAuthorization desde una de sus carteras de origen; el relayer de la API solo paga el gas. El nonce es refundNonce(id) = keccak256(abi.encode(keccak256(\"CoatiPay refund\"), keccak256(utf8(id)))): una firma ejecuta ese reembolso una vez, y nunca coincide con el nonce de un cobro. Dominio EIP-712: el del USDC de la red. La clave de prueba es pública (cuenta 0 de Anvil).",
+  "ids": {
+    "descripcion": "La forma del id de un reembolso (re_…), que los SDK comprueban antes de ponerlo en una ruta y que refundNonce exige: con otra forma, error y sin hash. `patron` es la expresión entera (Python: re.fullmatch; PHP: modificador D).",
+    "patron": "^re_[A-Za-z0-9_-]+$",
+    "aceptados": [
+      "re_V1StGXR8_Z5jdHi6B-myT0k1",
+      "re_a",
+      "re_-_-"
+    ],
+    "rechazados": [
+      {
+        "id": "",
+        "motivo": "vacío"
+      },
+      {
+        "id": "re_",
+        "motivo": "nada después del prefijo"
+      },
+      {
+        "id": "RE_abc",
+        "motivo": "el prefijo va en minúsculas"
+      },
+      {
+        "id": "pi_V1StGXR8_Z5jdHi6B-myT",
+        "motivo": "es un id de cobro: su nonce no sería el de ningún reembolso"
+      },
+      {
+        "id": "re_abc/cancel",
+        "motivo": "`/` cambiaría la ruta"
+      },
+      {
+        "id": "re_abc\n",
+        "motivo": "salto de línea final: el `$` de Python (re.match) y PHP (sin D) lo acepta"
+      },
+      {
+        "id": " re_abc",
+        "motivo": "espacio delante"
+      },
+      {
+        "id": "re_ñandú",
+        "motivo": "no ASCII"
+      },
+      {
+        "id": "0xabababababababababababababababababababababababababababababababab",
+        "motivo": "ya es un bytes32, no el id del reembolso"
+      }
+    ]
+  },
+  "nonces": [
+    {
+      "refund_id": "re_V1StGXR8_Z5jdHi6B-myT0k1",
+      "nonce": "0x2a1a16c22e583276c3d110168446667c8c53e1ce9880745098d5a8949b8b5ee9"
+    },
+    {
+      "refund_id": "re_a",
+      "nonce": "0xc1b09e896ef887088d68456a782e73930f1ac92af48037310cc555e42f18c7a2"
+    },
+    {
+      "refund_id": "re_-_-",
+      "nonce": "0xece34d85de33a7d69a7618627688948c805cfa41a7aacff75f039052434816b1"
+    }
+  ],
+  "autorizacion": {
+    "descripcion": "TransferWithAuthorization (mismos campos que ReceiveWithAuthorization, otro tipo primario y otro digest). `from` es la cartera de origen, `to` el pagador del cobro. La API prepara una ventana de `ttl_segundos` desde ahora. Los `rechazados` lanzan un error al construir los datos tipados, sin firmar.",
+    "ttl_segundos": 3600,
+    "casos": [
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_V1StGXR8_Z5jdHi6B-myT0k1",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1500000",
+          "source_private_key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "esperado": {
+          "domain": {
+            "name": "USDC",
+            "version": "2",
+            "chainId": 84532,
+            "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+          },
+          "domain_separator": "0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818",
+          "primary_type": "TransferWithAuthorization",
+          "message": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "to": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+            "value": "1500000",
+            "validAfter": "1789996400",
+            "validBefore": "1790000000",
+            "nonce": "0x2a1a16c22e583276c3d110168446667c8c53e1ce9880745098d5a8949b8b5ee9"
+          },
+          "digest": "0x672a4319c1ca29fdf1d53a5a80d4ddf320ee5b1238f23b72256f352fd66fa714",
+          "signature": "0x836f853aae9f02ac907be8e04816e903a17332238f3be969fdb4f350d21766bf785fef264f8d897f5dc7d52d5442a23ad14cd70b042bfa301c22289faa95b61a1c",
+          "api_body": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "valid_after": "1789996400",
+            "valid_before": "1790000000",
+            "signature": "0x836f853aae9f02ac907be8e04816e903a17332238f3be969fdb4f350d21766bf785fef264f8d897f5dc7d52d5442a23ad14cd70b042bfa301c22289faa95b61a1c"
+          }
+        }
+      },
+      {
+        "entrada": {
+          "chain": "base",
+          "refund_id": "re_V1StGXR8_Z5jdHi6B-myT0k1",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1500000",
+          "source_private_key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "esperado": {
+          "domain": {
+            "name": "USD Coin",
+            "version": "2",
+            "chainId": 8453,
+            "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+          },
+          "domain_separator": "0x02fa7265e7c5d81118673727957699e4d68f74cd74b7db77da710fe8a2c7834f",
+          "primary_type": "TransferWithAuthorization",
+          "message": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "to": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+            "value": "1500000",
+            "validAfter": "1789996400",
+            "validBefore": "1790000000",
+            "nonce": "0x2a1a16c22e583276c3d110168446667c8c53e1ce9880745098d5a8949b8b5ee9"
+          },
+          "digest": "0x8750ceb329b6e829bb02f8c86d923fed46b4e84a7a5e3105bd7aa77e5950ccae",
+          "signature": "0xe38234d191a55597bb04141c28a7cf5d8cfb83a095217f7d5a0e76311f42d2053a2f895a71ae43ecce68b01c23708d8ba482a29053073eaa55a2a88872cc39351b",
+          "api_body": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "valid_after": "1789996400",
+            "valid_before": "1790000000",
+            "signature": "0xe38234d191a55597bb04141c28a7cf5d8cfb83a095217f7d5a0e76311f42d2053a2f895a71ae43ecce68b01c23708d8ba482a29053073eaa55a2a88872cc39351b"
+          }
+        }
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1",
+          "source_private_key": "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "esperado": {
+          "domain": {
+            "name": "USDC",
+            "version": "2",
+            "chainId": 84532,
+            "verifyingContract": "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+          },
+          "domain_separator": "0x71f17a3b2ff373b803d70a5a07c046c1a2bc8e89c09ef722fcb047abe94c9818",
+          "primary_type": "TransferWithAuthorization",
+          "message": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "to": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+            "value": "1",
+            "validAfter": "1789996400",
+            "validBefore": "1790000000",
+            "nonce": "0xc1b09e896ef887088d68456a782e73930f1ac92af48037310cc555e42f18c7a2"
+          },
+          "digest": "0xe51849077d5bfda6937c2f2ebeb273d063b4492f9add99a2843977c7f987806d",
+          "signature": "0x734937176be4c82b760474c94911f4df22b502b00ed6d896086a0bad7e90973e28b34ae44762e8296d2defee8465a94d8efde3256081e3468e8e6cfcad75adce1c",
+          "api_body": {
+            "from": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+            "valid_after": "1789996400",
+            "valid_before": "1790000000",
+            "signature": "0x734937176be4c82b760474c94911f4df22b502b00ed6d896086a0bad7e90973e28b34ae44762e8296d2defee8465a94d8efde3256081e3468e8e6cfcad75adce1c"
+          }
+        }
+      }
+    ],
+    "rechazados": [
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "amount": "1500000",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "motivo": "el origen es el destino"
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0x0000000000000000000000000000000000000000",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1500000",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "motivo": "origen cero"
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x1234",
+          "amount": "1500000",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "motivo": "el destino no es una dirección"
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "0",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "motivo": "importe cero"
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "re_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1500000",
+          "valid_after": "1789996400",
+          "valid_before": "1789996400"
+        },
+        "motivo": "la ventana se cierra cuando se abre"
+      },
+      {
+        "entrada": {
+          "chain": "base-sepolia",
+          "refund_id": "pi_a",
+          "source": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "destination": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          "amount": "1500000",
+          "valid_after": "1789996400",
+          "valid_before": "1790000000"
+        },
+        "motivo": "no es un id de reembolso"
+      }
+    ]
+  },
+  "prueba_de_origen": {
+    "descripcion": "El texto que firma una cartera (EIP-191 personal_sign, o ERC-1271 si es un contrato) para ser cartera de origen del comercio: título, comercio, cartera con checksum EIP-55, id de la red y fecha UTC ISO 8601 sin fracción, unidas con \\n y sin salto final. La API lo reconstruye y lo compara byte a byte; rechaza una prueba de más de `antiguedad_maxima_segundos` o de otra red. Los `rechazados` no son una prueba aunque se parezcan.",
+    "antiguedad_maxima_segundos": 600,
+    "casos": [
+      {
+        "entrada": {
+          "merchant_id": "mid_3f9a1c0e5b7d2a4c6e8f0a1b",
+          "address": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          "chain_id": 84532,
+          "issued_at": 1789996400
+        },
+        "esperado": {
+          "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z",
+          "hash": "0xb5eb3c7c8b57079d93eff423a629aa814016f1423518e2bfadbd00cb4c0cf08a",
+          "signature": "0xf34001cc33f21b79f3d437c2da64ffcc756ce785c5c0c6041c0d15b6dff99f9239fb8c15c92c0842bc95dab644e482eba1b6da05e5bd5808dd86be9338c89ee21c"
+        }
+      },
+      {
+        "entrada": {
+          "merchant_id": "mid_3f9a1c0e5b7d2a4c6e8f0a1b",
+          "address": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+          "chain_id": 8453,
+          "issued_at": 1789996400
+        },
+        "esperado": {
+          "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 8453\nFecha: 2026-09-21T13:13:20Z",
+          "hash": "0x38b0e7fd083ffc67c8facd44b03b9e9711b2f9fbc2a80aaf81689101e9861513",
+          "signature": "0x600fa31e573ff2b794051839925fc5956b1242b993e3a13ef5ac9c66e063405f19152d02f01ac5363ac101af43257e5ac4a1d520d58d023050d4ca5a559f3e941b"
+        }
+      }
+    ],
+    "rechazados": [
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z",
+        "motivo": "cartera sin checksum"
+      },
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z\n",
+        "motivo": "salto de línea final"
+      },
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z\nOtra: 1",
+        "motivo": "una línea de más"
+      },
+      {
+        "message": "CoatiPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z",
+        "motivo": "otro título"
+      },
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20.000Z",
+        "motivo": "la fecha con fracción"
+      },
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\r\nComercio: mid_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z",
+        "motivo": "saltos de línea CRLF"
+      },
+      {
+        "message": "CoatíPay: autorizo esta cartera como origen de reembolsos\nComercio: pi_3f9a1c0e5b7d2a4c6e8f0a1b\nCartera: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266\nRed: 84532\nFecha: 2026-09-21T13:13:20Z",
+        "motivo": "no es un id de comercio"
+      }
+    ]
+  }
+}
