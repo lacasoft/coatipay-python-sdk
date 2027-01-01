@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The refund errors of the API (`refund_*`, `payment_intent_not_settled`,
+  `payer_blacklisted`, `usdc_paused`) are in the catalog: the validation ones
+  raise `ValidationError` instead of the generic `CoatiPaySDKError`.
+
 ## 0.2.2 — 2026-11-30
 
 ### Added

@@ -82,6 +82,31 @@
       "category": "validation",
       "clase": "ValidationError"
     },
+    "refund_signature_invalid": {
+      "http": 400,
+      "category": "validation",
+      "clase": "ValidationError"
+    },
+    "refund_signature_expired": {
+      "http": 400,
+      "category": "validation",
+      "clase": "ValidationError"
+    },
+    "refund_source_not_allowed": {
+      "http": 400,
+      "category": "validation",
+      "clase": "ValidationError"
+    },
+    "refund_source_proof_invalid": {
+      "http": 400,
+      "category": "validation",
+      "clase": "ValidationError"
+    },
+    "refund_transfer_not_matching": {
+      "http": 400,
+      "category": "validation",
+      "clase": "ValidationError"
+    },
     "intent_not_found": {
       "http": 404,
       "category": "not_found",
@@ -98,6 +123,11 @@
       "clase": "CoatiPaySDKError"
     },
     "authorization_not_claimed": {
+      "http": 404,
+      "category": "not_found",
+      "clase": "CoatiPaySDKError"
+    },
+    "refund_not_found": {
       "http": 404,
       "category": "not_found",
       "clase": "CoatiPaySDKError"
@@ -142,6 +172,31 @@
       "category": "conflict",
       "clase": "CoatiPaySDKError"
     },
+    "payment_intent_not_settled": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
+    "refund_amount_exceeds_available": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
+    "refund_not_pending": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
+    "refund_source_insufficient_balance": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
+    "payer_blacklisted": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
     "chain_verification_failed": {
       "http": 402,
       "category": "payment",
@@ -168,6 +223,11 @@
       "clase": "RateLimitError"
     },
     "signature_unverifiable": {
+      "http": 503,
+      "category": "unavailable",
+      "clase": "CoatiPaySDKError"
+    },
+    "usdc_paused": {
       "http": 503,
       "category": "unavailable",
       "clase": "CoatiPaySDKError"
