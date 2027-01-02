@@ -7,6 +7,9 @@
 - The refund errors of the API (`refund_*`, `payment_intent_not_settled`,
   `payer_blacklisted`, `usdc_paused`) are in the catalog: the validation ones
   raise `ValidationError` instead of the generic `CoatiPaySDKError`.
+- The catalog includes two new codes of the API, `installation_paused` and
+  `quote_unavailable`. Both raise the generic `CoatiPaySDKError`, the same as in
+  the versions that do not know them.
 
 ## 0.2.2 — 2026-11-30
 

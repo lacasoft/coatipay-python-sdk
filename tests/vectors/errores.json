@@ -197,6 +197,11 @@
       "category": "conflict",
       "clase": "CoatiPaySDKError"
     },
+    "installation_paused": {
+      "http": 409,
+      "category": "conflict",
+      "clase": "CoatiPaySDKError"
+    },
     "chain_verification_failed": {
       "http": 402,
       "category": "payment",
@@ -228,6 +233,11 @@
       "clase": "CoatiPaySDKError"
     },
     "usdc_paused": {
+      "http": 503,
+      "category": "unavailable",
+      "clase": "CoatiPaySDKError"
+    },
+    "quote_unavailable": {
       "http": 503,
       "category": "unavailable",
       "clase": "CoatiPaySDKError"
